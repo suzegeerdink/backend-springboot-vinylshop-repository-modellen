@@ -1,6 +1,9 @@
 package nl.novi.vinylshop.controllers;
 
 
+import jakarta.validation.Valid;
+import nl.novi.vinylshop.dtos.publisher.PublisherRequestDto;
+import nl.novi.vinylshop.dtos.publisher.PublisherResponseDto;
 import nl.novi.vinylshop.entities.PublisherEntity;
 import nl.novi.vinylshop.helpers.UrlHelper;
 import nl.novi.vinylshop.services.PublisherService;
@@ -32,33 +35,46 @@ public class PublisherController {
     }
 
     @GetMapping
-    public ResponseEntity<List<PublisherEntity>> getAllPublishers() {
-        var publishers = publisherService.findAllPublishers();
+    public ResponseEntity<List<PublisherResponseDto>> getAllPublishers() {
+        List<PublisherResponseDto> publishers = publisherService.findAllPublishers();
         return ResponseEntity.ok(publishers);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<PublisherEntity> getPublisherById(@PathVariable Long id) {
-        var publisher = publisherService.findPublisherById(id);
-        return new ResponseEntity<>(publisher, HttpStatus.OK);
+    public ResponseEntity<PublisherResponseDto> getPublisherById(@PathVariable Long id) {
+        PublisherResponseDto publisher = publisherService.findPublisherById(id);
+        if (publisher == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(publisher);
     }
 
     @PostMapping
-    public ResponseEntity<PublisherEntity> createPublisher(@RequestBody PublisherEntity publisherInput) {
-        var newPublisher = publisherService.createPublisher(publisherInput);
-        return ResponseEntity.created(urlHelper.getCurrentUrlWithId(newPublisher.getId())).body(newPublisher);
+    public ResponseEntity<PublisherResponseDto> createPublisher(
+            @RequestBody @Valid PublisherRequestDto publisherDTO) {
+
+        PublisherResponseDto newPublisher = publisherService.createPublisher(publisherDTO);
+        return ResponseEntity
+                .created(urlHelper.getCurrentUrlWithId(newPublisher.id())) // record getter
+                .body(newPublisher);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<PublisherEntity> updatePublisher(@PathVariable Long id, @RequestBody PublisherEntity publisherInput) {
-        var updatedPublisher = publisherService.updatePublisher(id, publisherInput);
-        return new ResponseEntity<>(updatedPublisher, HttpStatus.OK);
+    public ResponseEntity<PublisherResponseDto> updatePublisher(
+            @PathVariable Long id,
+            @RequestBody @Valid PublisherRequestDto publisherDTO) {
+
+        PublisherResponseDto updatedPublisher = publisherService.updatePublisher(id, publisherDTO);
+        if (updatedPublisher == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(updatedPublisher);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletePublisher(@PathVariable Long id) {
         publisherService.deletePublisher(id);
-        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        return ResponseEntity.noContent().build();
     }
 }
 

@@ -1,6 +1,9 @@
 package nl.novi.vinylshop.services;
 
+import nl.novi.vinylshop.dtos.genre.GenreRequestDto;
+import nl.novi.vinylshop.dtos.genre.GenreResponseDto;
 import nl.novi.vinylshop.entities.GenreEntity;
+import nl.novi.vinylshop.mappers.GenreDTOMapper;
 import nl.novi.vinylshop.repositories.GenreRepository;
 import org.springframework.stereotype.Service;
 
@@ -11,35 +14,42 @@ import java.util.Optional;
 public class GenreService {
 
     private final GenreRepository genreRepository;
+    private final GenreDTOMapper genreDTOMapper;
 
-    public GenreService(GenreRepository genreRepository) {
+
+    public GenreService(GenreRepository genreRepository, GenreDTOMapper genreDTOMapper) {
         this.genreRepository = genreRepository;
+        this.genreDTOMapper = genreDTOMapper;
     }
 
 
-    public List<GenreEntity> findAllGenres() {
-        return genreRepository.findAll();
+    public List<GenreResponseDto> findAllGenres() {
+        List<GenreEntity> entities = genreRepository.findAll();
+        return genreDTOMapper.mapToDto(entities); // map entity list naar DTO list
     }
 
 
-    public GenreEntity findGenreById(Long id) {
-       return getGenreById(id);
+    public GenreResponseDto findGenreById(Long id) {
+        GenreEntity entity = getGenreById(id);
+        return genreDTOMapper.mapToDto(entity); // map naar DTO
     }
 
 
-    public GenreEntity createGenre(GenreEntity input) {
-        return genreRepository.save(input);
+    public GenreResponseDto createGenre(GenreRequestDto genreDTO) {
+        GenreEntity genreEntity = genreDTOMapper.mapToEntity(genreDTO);
+        genreEntity = genreRepository.save(genreEntity);
+        return genreDTOMapper.mapToDto(genreEntity);
     }
 
+    public GenreResponseDto updateGenre(Long id, GenreRequestDto inputDto) {
+        GenreEntity existing = getGenreById(id);
+        if (existing != null) {
 
-    public GenreEntity updateGenre(Long id, GenreEntity input) {
-        GenreEntity genre = getGenreById(id);
-        if(genre != null) {
-            genre.setDescription(input.getDescription());
-            genre.setName(input.getName());
-            return genreRepository.save(genre);
+            existing.setName(inputDto.name());
+            existing.setDescription(inputDto.description());
+            GenreEntity saved = genreRepository.save(existing);
+            return genreDTOMapper.mapToDto(saved);
         }
-
         return null;
     }
 
