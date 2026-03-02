@@ -1,6 +1,9 @@
 package nl.novi.vinylshop.controllers;
 
 
+import jakarta.validation.Valid;
+import nl.novi.vinylshop.dtos.genre.GenreRequestDto;
+import nl.novi.vinylshop.dtos.genre.GenreResponseDto;
 import nl.novi.vinylshop.entities.GenreEntity;
 import nl.novi.vinylshop.helpers.UrlHelper;
 import nl.novi.vinylshop.services.GenreService;
@@ -31,27 +34,40 @@ public class GenreController {
     }
 
     @GetMapping
-    public ResponseEntity<List<GenreEntity>> getAllGenres() {
-        var genres = genreService.findAllGenres();
+    public ResponseEntity<List<GenreResponseDto>> getAllGenres() {
+        List<GenreResponseDto> genres = genreService.findAllGenres();
         return ResponseEntity.ok(genres);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<GenreEntity> getGenreById(@PathVariable Long id) {
-        var genre = genreService.findGenreById(id);
-        return new ResponseEntity<>(genre, HttpStatus.OK);
+    public ResponseEntity<GenreResponseDto> getGenreById(@PathVariable Long id) {
+        GenreResponseDto genre = genreService.findGenreById(id);
+
+        if (genre == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(genre);
     }
 
     @PostMapping
-    public ResponseEntity<GenreEntity> createGenre(@RequestBody GenreEntity genreInput) {
-        var newGenre = genreService.createGenre(genreInput);
-        return ResponseEntity.created(urlHelper.getCurrentUrlWithId(newGenre.getId())).body(newGenre);
+    public ResponseEntity<GenreResponseDto> createGenre(@RequestBody @Valid GenreRequestDto genreModel) {
+        GenreResponseDto newGenre = genreService.createGenre(genreModel);
+        return ResponseEntity.created(urlHelper.getCurrentUrlWithId(newGenre.id())).body(newGenre);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<GenreEntity> updateGenre(@PathVariable Long id, @RequestBody GenreEntity genreInput) {
-        var updatedGenre = genreService.updateGenre(id, genreInput);
-        return new ResponseEntity<>(updatedGenre, HttpStatus.OK);
+    public ResponseEntity<GenreResponseDto> updateGenre(
+            @PathVariable Long id,
+            @RequestBody GenreRequestDto genreDTO) {
+
+        GenreResponseDto updatedGenre = genreService.updateGenre(id, genreDTO);
+
+        if (updatedGenre == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(updatedGenre);
     }
 
     @DeleteMapping("/{id}")
